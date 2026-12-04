@@ -355,7 +355,7 @@
       </div>
 
       <div class="form-card">
-        <form class="form" id="lead-form" novalidate>
+        <form class="form" id="lead-form" method="post" action="/api/leads" novalidate>
           <h3 class="form__title">Заявка</h3>
           <div class="form__row">
             <div class="field">
@@ -391,8 +391,8 @@
 
         <div class="success" id="form-success" hidden>
           <div class="success__icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-          <h3 id="success-title" tabindex="-1">Осталось отправить письмо</h3>
-          <p>Должна открыться ваша почта с готовой заявкой&nbsp;— нажмите «Отправить», и мы перезвоним. Если почта не открылась, позвоните: <a href="tel:+79337085175" style="white-space: nowrap">+7 (933) 708-51-75</a>.</p>
+          <h3 id="success-title" tabindex="-1">Заявка принята</h3>
+          <p>Спасибо! Мы перезвоним по указанному номеру. Если вопрос срочный, позвоните: <a href="tel:+79337085175">+7 (933) 708-51-75</a>.</p>
           <button class="btn btn--outline btn--md" type="button" id="form-again">Заполнить заново</button>
         </div>
       </div>
@@ -467,6 +467,6 @@
   </div>
 </footer>
 
-<script src="js/main.js"></script>
+<script src="js/main.js?v=direct-leads-1"></script>
 </body>
 </html>
