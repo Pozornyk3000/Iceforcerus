@@ -52,6 +52,8 @@
   var again = document.getElementById('form-again');
   var submitBtn = form.querySelector('[type="submit"]');
   var fields = form.elements;
+  var requestId;
+  var lastPayload;
 
   function showError(text, field) {
     errorBox.textContent = text;
@@ -74,6 +76,7 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (submitBtn.disabled) return;
     clearError();
 
     var phone = fields.namedItem('phone');
@@ -93,18 +96,20 @@
       name: fields.namedItem('client_name').value.trim(),
       phone: phone.value.trim(),
       volume: fields.namedItem('volume').value.trim(),
-      object: picked ? picked.textContent.trim() : ''
+      category: picked ? picked.getAttribute('data-value') : '',
+      consent: true
     };
 
     submitBtn.disabled = true;
-    sendLead(data)
+    Promise.resolve().then(function () { return sendLead(data); })
       .then(function () {
+        requestId = lastPayload = null;
         form.hidden = true;
         success.hidden = false;
         document.getElementById('success-title').focus();
       })
       .catch(function () {
-        showError('Не удалось отправить заявку. Позвоните нам, пожалуйста.', null);
+        showError('Не удалось подтвердить приём заявки. Попробуйте ещё раз или позвоните нам.', null);
       })
       .then(function () {
         submitBtn.disabled = false;
@@ -122,32 +127,26 @@
     fields.namedItem('client_name').focus();
   });
 
-  /*
-   * Отправка заявки.
-   * Сайт статический, своего сервера у него нет, поэтому заявка уходит письмом:
-   * у посетителя открывается почта с готовым текстом на адрес LEAD_EMAIL,
-   * ему остаётся нажать «Отправить».
-   * Чтобы заявки приходили сами, без почты посетителя, замените тело функции
-   * на запрос к обработчику на сервере, например:
-   *
-   *   return fetch('/send', {
-   *     method: 'POST',
-   *     headers: { 'Content-Type': 'application/json' },
-   *     body: JSON.stringify(data)
-   *   }).then(function (r) { if (!r.ok) throw new Error('Ошибка отправки'); });
-   */
-  var LEAD_EMAIL = 'daneliavsevolod0@gmail.com';
-
   function sendLead(data) {
-    var body = [
-      'Имя: ' + (data.name || '—'),
-      'Телефон: ' + data.phone,
-      'Объём: ' + (data.volume ? data.volume + ' т' : '—'),
-      'Что нужно: ' + (data.object || '—')
-    ].join('\n');
-    window.location.href = 'mailto:' + LEAD_EMAIL +
-      '?subject=' + encodeURIComponent('Заявка с сайта ICE FORCE') +
-      '&body=' + encodeURIComponent(body);
-    return Promise.resolve(data);
+    var payload = JSON.stringify(data);
+    if (payload !== lastPayload || !requestId) {
+      requestId = window.crypto.randomUUID();
+      lastPayload = payload;
+    }
+    var controller = new AbortController();
+    var timeout = setTimeout(function () { controller.abort(); }, 12000);
+    return fetch('/api/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(Object.assign({ request_id: requestId }, data)),
+      signal: controller.signal,
+      redirect: 'error',
+      cache: 'no-store'
+    }).then(function (result) {
+      if (!result.ok) throw new Error('Request rejected');
+      return result.json();
+    }).then(function (result) {
+      if (result.accepted !== true) throw new Error('Request not confirmed');
+    }).finally(function () { clearTimeout(timeout); });
   }
 })();
